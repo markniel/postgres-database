@@ -1,13 +1,11 @@
-module postgres-database
+module github.com/markniel/postgres-database
 
 go 1.26.1
-
-replace github.com/markniel/logger => ../logger
 
 require (
 	github.com/jackc/pgx-shopspring-decimal v0.0.0-20220624020537-1d36b5a1853e
 	github.com/jackc/pgx/v5 v5.9.2
-	github.com/markniel/logger v0.0.0-00010101000000-000000000000
+	github.com/markniel/logger v0.0.2
 )
 
 require (
