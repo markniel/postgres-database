@@ -16,6 +16,7 @@ type DB struct {
 	pool      *pgxpool.Pool
 	DbLogger  *logger.Logger
 	AppLogger *logger.Logger
+	logStats  bool
 	lastStats *pgxpool.Stat
 }
 
@@ -39,22 +40,22 @@ func New(user, password, dbname, host string, port int, appName, searchPath, ssl
 	if err != nil {
 		return nil, fmt.Errorf("pgxpool.Ping returned error %w", err)
 	}
-	if !logStats || dbLogger == nil {
-		return &DB{pool: pool,
-			DbLogger:  nil,
-			AppLogger: appLogger,
-			lastStats: pool.Stat()}, nil
+	if dbLogger == nil || appLogger == nil {
+		return nil, errors.New("dbLogger and/or appLogger are missing")
 	}
 
 	dbLogger.Stats("db.New()", "elapsed", time.Since(fStart).Microseconds())
 	return &DB{pool: pool,
 		DbLogger:  dbLogger,
 		AppLogger: appLogger,
+		logStats:  logStats,
 		lastStats: pool.Stat()}, nil
 }
 
 func (db *DB) Close(t *time.Ticker) {
-	t.Stop()
+	if t != nil {
+		t.Stop()
+	}
 	db.LogHourlyStats()
 	db.LogStats()
 	db.pool.Close()
@@ -83,6 +84,9 @@ func (db *DB) Execute(ctx context.Context, query string, args ...any) (pgconn.Co
 }
 
 func (db *DB) StatsLogger() *time.Ticker {
+	if !db.logStats {
+		return nil
+	}
 	ticker := time.NewTicker(60 * 60 * time.Second)
 	go func() {
 		for range ticker.C {
@@ -131,7 +135,7 @@ type DatabaseError struct {
 	ConstraintName      string
 }
 
-func analyseError(e error) *DatabaseError {
+func AnalyseError(e error) *DatabaseError {
 	if e == nil {
 		return nil
 	}
